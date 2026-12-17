@@ -1,0 +1,540 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kirchhoff, le jeu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Un seul univers « plan d'électricien » : papier bleu quadrillé, courant en ambre, tension en turquoise */
+  --bg:#0e2440;
+  --panel:#13304f;
+  --panel2:#1a3d64;
+  --line:#d6e6fb;
+  --ink:#eef5ff;
+  --muted:#93b2d6;
+  --cur:#ffc23d;
+  --volt:#56dccb;
+  --good:#7be08f;
+  --bad:#ff8a78;
+  --display:'Chakra Petch','Segoe UI',system-ui,sans-serif;
+  --body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{
+  background-color:var(--bg);
+  background-image:
+    linear-gradient(rgba(214,230,251,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(214,230,251,.045) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink);
+  font:400 16px/1.55 var(--body);
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:760px;margin:0 auto;padding:16px 16px 64px}
+header{padding:12px 0 4px}
+h1{font:700 clamp(28px,7vw,40px)/1.05 var(--display);margin:0;letter-spacing:.5px;text-wrap:balance}
+h1 span{color:var(--cur)}
+.sub{color:var(--muted);margin:6px 0 0;max-width:60ch}
+h2{font:700 22px/1.2 var(--display);margin:0 0 6px;text-wrap:balance}
+h3{font:600 17px/1.3 var(--display);margin:0 0 4px;letter-spacing:.3px}
+p{margin:0 0 10px;max-width:65ch}
+nav.tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 0;background:linear-gradient(var(--bg) 75%,transparent)}
+nav.tabs button{font:600 15px var(--display);letter-spacing:.4px;color:var(--muted);background:var(--panel);border:1px solid rgba(214,230,251,.15);border-radius:10px;padding:10px 6px;cursor:pointer}
+nav.tabs button[aria-selected="true"]{color:#1b1300;background:var(--cur);border-color:var(--cur)}
+nav.tabs button:focus-visible,.btn:focus-visible,.lvl:focus-visible,input:focus-visible{outline:2px solid var(--volt);outline-offset:2px}
+section{display:grid;gap:16px}
+section[hidden]{display:none}
+.card{background:var(--panel);border:1px solid rgba(214,230,251,.14);border-radius:14px;padding:16px;display:grid;gap:12px}
+.tag{display:inline-block;font:600 12px var(--mono);color:var(--bg);background:var(--volt);border-radius:6px;padding:2px 7px;letter-spacing:.5px;margin-bottom:6px}
+.tag.amber{background:var(--cur)}
+.rule{border-left:3px solid var(--cur);padding:8px 12px;background:rgba(255,194,61,.07);border-radius:0 8px 8px 0;font-weight:500}
+.rule.v{border-color:var(--volt);background:rgba(86,220,203,.07)}
+.memo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.memo div{background:var(--panel2);border-radius:10px;padding:10px 12px;font-size:14px}
+.memo b{display:block;font:600 15px var(--display);color:var(--cur);margin-bottom:2px}
+.fig{overflow-x:auto;display:flex;justify-content:center}
+.fig svg{width:100%;max-width:440px;height:auto;display:block}
+.w{stroke:var(--line);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.w.active{stroke:var(--cur);stroke-width:3.2}
+.src{fill:var(--bg);stroke:var(--line);stroke-width:2}
+.src.active{stroke:var(--cur);stroke-width:3.2}
+.lbl{fill:var(--ink);font:500 12.5px var(--mono)}
+.lbl.dim{fill:var(--muted)}
+.sign{fill:var(--ink);font:700 13px var(--mono)}
+.arr{fill:var(--cur)}
+.arrl{fill:var(--cur);font:600 13px var(--mono)}
+.arrl.unk{fill:var(--volt)}
+.arr.unk{fill:var(--volt)}
+.dot{fill:var(--line)}
+.hlpath{fill:none;stroke:var(--volt);stroke-width:14;stroke-opacity:.28;stroke-linejoin:round}
+.hlnode{fill:var(--volt);fill-opacity:.3;stroke:var(--volt);stroke-width:2}
+@media (prefers-reduced-motion:no-preference){
+  .hlpath,.hlnode{animation:pulse 1.6s ease-in-out infinite}
+  #wTok{transition:transform .55s cubic-bezier(.4,.1,.2,1)}
+}
+@keyframes pulse{50%{opacity:.45}}
+.sliders{display:grid;gap:10px}
+.sl{display:grid;grid-template-columns:96px 1fr 76px;align-items:center;gap:10px;font-size:14px}
+.sl label{color:var(--muted)}
+.sl output{font:600 14px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--cur)}
+.readout{font:500 14px/1.7 var(--mono);background:var(--bg);border-radius:10px;padding:10px 12px;font-variant-numeric:tabular-nums;overflow-x:auto}
+.readout .ok{color:var(--good);font-weight:600}
+.readout .c{color:var(--cur)}
+.readout .t{color:var(--volt)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:600 15px var(--display);letter-spacing:.3px;border-radius:10px;padding:10px 16px;border:1px solid var(--cur);background:var(--cur);color:#1b1300;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:rgba(214,230,251,.3)}
+.btn:disabled{opacity:.45;cursor:default}
+.explain{background:var(--panel2);border-radius:10px;padding:12px 14px;min-height:72px}
+.steps{display:flex;gap:6px;justify-content:center}
+.steps i{width:9px;height:9px;border-radius:50%;background:rgba(214,230,251,.25)}
+.steps i.on{background:var(--cur)}
+.eq{font:500 14.5px/1.8 var(--mono);overflow-x:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.eq b{color:var(--cur);font-weight:600}
+.small{font-size:14px;color:var(--muted)}
+/* Jeu */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel);border:1px solid rgba(214,230,251,.14);border-radius:12px;padding:10px;text-align:center}
+.stat .k{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.stat .v{font:700 24px var(--display);color:var(--cur);font-variant-numeric:tabular-nums}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.lvl{text-align:left;background:var(--panel);border:1px solid rgba(214,230,251,.14);border-radius:12px;padding:10px 12px;color:var(--ink);cursor:pointer;font:inherit;display:grid;gap:4px}
+.lvl[aria-pressed="true"]{border-color:var(--cur);box-shadow:inset 0 0 0 1px var(--cur)}
+.lvl .n{font:600 12px var(--mono);color:var(--muted)}
+.lvl .t{font:600 16px var(--display)}
+.lvl .bar{height:6px;border-radius:3px;background:rgba(214,230,251,.15);overflow:hidden}
+.lvl .bar span{display:block;height:100%;background:var(--good);width:0}
+.fields{display:grid;gap:10px}
+.field{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.field label{font:600 15px var(--mono);color:var(--volt);min-width:34px}
+.field input{font:600 17px var(--mono);background:var(--bg);color:var(--ink);border:1.5px solid rgba(214,230,251,.3);border-radius:10px;padding:9px 12px;width:100%;min-width:0}
+.field input.ok{border-color:var(--good)}
+.field input.ko{border-color:var(--bad)}
+.field .u{font:500 14px var(--mono);color:var(--muted)}
+.fb{border-radius:10px;padding:12px 14px;font-weight:500}
+.fb.good{background:rgba(123,224,143,.12);border:1px solid var(--good)}
+.fb.bad{background:rgba(255,138,120,.1);border:1px solid var(--bad)}
+.hint{background:rgba(86,220,203,.08);border:1px dashed var(--volt);border-radius:10px;padding:10px 14px}
+.sol{background:var(--bg);border-radius:10px;padding:12px 14px;display:grid;gap:6px}
+.sol h3{color:var(--cur)}
+@media (prefers-reduced-motion:no-preference){
+  .pop{animation:pop .4s ease-out}
+}
+@keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:scale(1)}}
+@media (max-width:420px){
+  .sl{grid-template-columns:76px 1fr 66px}
+  .btn{padding:9px 12px;font-size:14px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Les lois de <span>Kirchhoff</span></h1>
+  <p class="sub">Joue avec les courants et les tensions, suis un exemple corrigé, puis gagne des points en résolvant des circuits.</p>
+</header>
+
+<nav class="tabs" aria-label="Parties">
+  <button data-tab="apprendre" aria-selected="true">1. Apprendre</button>
+  <button data-tab="exemple" aria-selected="false">2. Exemple</button>
+  <button data-tab="jeu" aria-selected="false">3. Jeu</button>
+</nav>
+
+<!-- ============ APPRENDRE ============ -->
+<section id="v-apprendre">
+  <div class="card">
+    <h2>Le vocabulaire</h2>
+    <div class="memo">
+      <div><b>Nœud</b>Point où au moins 3 fils se rejoignent.</div>
+      <div><b>Branche</b>Morceau de circuit entre deux nœuds. Un seul courant y circule.</div>
+      <div><b>Maille</b>Boucle fermée : on part d'un point et on y revient.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div><span class="tag amber">LOI 1</span><h2>La loi des nœuds</h2></div>
+    <p class="rule">Tout ce qui entre dans un nœud en ressort : somme des courants entrants = somme des courants sortants.</p>
+    <p class="small">Imagine des voitures à un carrefour : aucune ne disparaît et aucune n'apparaît. Bouge les curseurs. Le courant I₄ s'ajuste tout seul pour respecter la loi.</p>
+    <div class="fig"><svg id="nodeSvg" viewBox="0 0 320 240" role="img" aria-label="Un nœud avec quatre branches et des charges qui circulent"></svg></div>
+    <div class="sliders">
+      <div class="sl"><label for="n1">I₁ (entre)</label><input type="range" id="n1" min="0" max="8" step="0.5" value="3"><output id="o1"></output></div>
+      <div class="sl"><label for="n2">I₂ (entre)</label><input type="range" id="n2" min="0" max="8" step="0.5" value="2"><output id="o2"></output></div>
+      <div class="sl"><label for="n3">I₃ (sort)</label><input type="range" id="n3" min="0" max="8" step="0.5" value="1.5"><output id="o3"></output></div>
+    </div>
+    <div class="readout" id="nodeRead"></div>
+  </div>
+
+  <div class="card">
+    <div><span class="tag">LOI 2</span><h2>La loi des mailles</h2></div>
+    <p class="rule v">Quand on fait le tour d'une maille, la somme des tensions rencontrées vaut 0.</p>
+    <p class="small">Pense à une randonnée : la pile est un téléphérique qui te fait monter, chaque résistance est une descente. Revenu au départ, tu es à la même altitude. Avance pas à pas avec le jeton.</p>
+    <div class="fig"><svg id="walkSvg" viewBox="0 0 360 236" role="img" aria-label="Une maille avec une pile et trois résistances"><g id="wCirc"></g><g id="wTok" style="transform:translate(80px,204px)"><circle r="11" fill="#ffc23d"/><text text-anchor="middle" dominant-baseline="central" style="font:700 11px var(--mono);fill:#1b1300">toi</text></g></svg></div>
+    <div class="sliders">
+      <div class="sl"><label for="wE">E (pile)</label><input type="range" id="wE" min="1" max="12" step="1" value="6"><output id="owE"></output></div>
+      <div class="sl"><label for="wR1">R₁</label><input type="range" id="wR1" min="100" max="1000" step="50" value="300"><output id="owR1"></output></div>
+      <div class="sl"><label for="wR2">R₂</label><input type="range" id="wR2" min="100" max="1000" step="50" value="500"><output id="owR2"></output></div>
+      <div class="sl"><label for="wR3">R₃</label><input type="range" id="wR3" min="100" max="1000" step="50" value="200"><output id="owR3"></output></div>
+    </div>
+    <div class="explain" id="wExplain"></div>
+    <div class="row"><button class="btn" id="wNext">Avancer ▶</button><button class="btn ghost" id="wReset">Recommencer</button></div>
+    <h3>L'altitude électrique (le potentiel)</h3>
+    <div class="fig"><svg id="potSvg" viewBox="0 0 320 175" role="img" aria-label="Graphique du potentiel le long de la maille"></svg></div>
+    <div class="readout" id="wRead"></div>
+  </div>
+
+  <div class="card">
+    <h2>Les règles de signe</h2>
+    <p>On choisit un sens de parcours, puis pour chaque élément rencontré :</p>
+    <div class="memo">
+      <div><b>Pile : du − vers le +</b>Ça monte : on compte <span style="color:var(--good)">+E</span></div>
+      <div><b>Pile : du + vers le −</b>Ça descend : on compte <span style="color:var(--bad)">−E</span></div>
+      <div><b>Résistance, dans le sens du courant</b>Ça descend : <span style="color:var(--bad)">−R·I</span></div>
+      <div><b>Résistance, contre le courant</b>Ça monte : <span style="color:var(--good)">+R·I</span></div>
+    </div>
+    <p class="small">Si un courant calculé est négatif, ce n'est pas une erreur : il circule simplement dans le sens inverse de la flèche dessinée.</p>
+  </div>
+</section>
+
+<!-- ============ EXEMPLE ============ -->
+<section id="v-exemple" hidden>
+  <div class="card">
+    <div><span class="tag amber">EXERCICE A.14</span><h2>Trouver i₁, i₂ et i₃</h2></div>
+    <div class="fig"><svg id="exSvg" viewBox="0 0 380 330" role="img" aria-label="Circuit de l'exercice A.14"></svg></div>
+    <div class="steps" id="exDots"></div>
+    <div class="explain" id="exText"></div>
+    <div class="row"><button class="btn ghost" id="exPrev">◀ Précédent</button><button class="btn" id="exNext">Suivant ▶</button></div>
+  </div>
+</section>
+
+<!-- ============ JEU ============ -->
+<section id="v-jeu" hidden>
+  <div class="stats">
+    <div class="stat"><span class="k">Points</span><span class="v" id="sScore">0</span></div>
+    <div class="stat"><span class="k">Série</span><span class="v" id="sStreak">0</span></div>
+    <div class="stat"><span class="k">Réussis</span><span class="v" id="sDone">0</span></div>
+  </div>
+  <div class="levels" id="levels"></div>
+  <div class="card" id="pCard">
+    <div><span class="tag" id="pTag"></span><h2 id="pTitle"></h2></div>
+    <div class="fig" id="pFig"></div>
+    <p id="pQ"></p>
+    <form id="pForm" novalidate>
+      <div class="fields" id="pFields"></div>
+      <div class="row" style="margin-top:12px">
+        <button type="submit" class="btn">Vérifier</button>
+        <button type="button" class="btn ghost" id="bHint">Indice</button>
+        <button type="button" class="btn ghost" id="bSol">Correction</button>
+        <button type="button" class="btn ghost" id="bNext">Nouvel exercice</button>
+      </div>
+    </form>
+    <div class="hint" id="pHint" hidden></div>
+    <div class="fb" id="pFb" hidden></div>
+    <div class="sol" id="pSol" hidden></div>
+  </div>
+  <p class="small">Réponds avec une virgule ou un point (par ex. 1,9). Une petite marge d'arrondi est acceptée. Un courant peut être négatif !</p>
+</section>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fmt(n,d=2){const r=Math.round(n*10**d)/10**d;return (Object.is(r,-0)?0:r).toLocaleString('fr-BE',{maximumFractionDigits:d});}
+function sg(n,d=2){return (n<0?'− ':'+ ')+fmt(Math.abs(n),d);}
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- Dessin des composants ---------- */
+function W(x1,y1,x2,y2,c=''){return `<line class="w ${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;}
+function geo(x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;return{L,ux,uy,px:-uy,py:ux};}
+function labelAt(mx,my,px,py,side,off,txt,cls='lbl'){
+  const sx=px*side,sy=py*side;const anchor=Math.abs(sx)<0.3?'middle':(sx>0?'start':'end');
+  const o=anchor==='middle'?off+6:off;
+  return `<text class="${cls}" x="${mx+sx*o}" y="${my+sy*o}" text-anchor="${anchor}" dominant-baseline="central">${txt}</text>`;
+}
+function R(x1,y1,x2,y2,txt,side=1,c=''){
+  const g=geo(x1,y1,x2,y2),zl=44,a=(g.L-zl)/2,pts=[[x1,y1],[x1+g.ux*a,y1+g.uy*a]];
+  for(let i=1;i<=6;i++){const t=a+zl*(i-.5)/6,s=(i%2?1:-1)*7;pts.push([x1+g.ux*t+g.px*s,y1+g.uy*t+g.py*s]);}
+  pts.push([x1+g.ux*(a+zl),y1+g.uy*(a+zl)],[x2,y2]);
+  return `<polyline class="w ${c}" points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}"/>`+labelAt((x1+x2)/2,(y1+y2)/2,g.px,g.py,side,14,txt);
+}
+function S(x1,y1,x2,y2,txt,plusAtEnd,side=1,c=''){
+  const g=geo(x1,y1,x2,y2),r=16,mx=(x1+x2)/2,my=(y1+y2)/2,s=plusAtEnd?1:-1;
+  return W(x1,y1,mx-g.ux*r,my-g.uy*r,c)+W(mx+g.ux*r,my+g.uy*r,x2,y2,c)+
+    `<circle class="src ${c}" cx="${mx}" cy="${my}" r="${r}"/>`+
+    `<text class="sign" x="${mx+g.ux*7*s}" y="${my+g.uy*7*s}" text-anchor="middle" dominant-baseline="central">+</text>`+
+    `<text class="sign" x="${mx-g.ux*7*s}" y="${my-g.uy*7*s}" text-anchor="middle" dominant-baseline="central">−</text>`+
+    labelAt(mx,my,g.px,g.py,side,r+8,txt);
+}
+function A(x,y,ux,uy,txt,lx,ly,anchor='middle',unk=false){
+  const px=-uy,py=ux,s=7;
+  const pts=[[x+ux*s,y+uy*s],[x-ux*5+px*6,y-uy*5+py*6],[x-ux*5-px*6,y-uy*5-py*6]];
+  return `<polygon class="arr ${unk?'unk':''}" points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}"/>`+
+    (txt?`<text class="arrl ${unk?'unk':''}" x="${lx}" y="${ly}" text-anchor="${anchor}" dominant-baseline="central">${txt}</text>`:'');
+}
+const D=(x,y)=>`<circle class="dot" cx="${x}" cy="${y}" r="4"/>`;
+const G=(x,y)=>W(x,y,x,y+12)+W(x-14,y+12,x+14,y+12)+W(x-9,y+18,x+9,y+18)+W(x-4,y+24,x+4,y+24);
+
+/* Maille rectangulaire : mode '2R' | '3R' | '2S' */
+function loopSVG(o){
+  const L=80,Rt=260,T=34,B=204,act=o.active??-1,a=i=>act===i?'active':'';
+  let s=S(L,B,L,T,o.lE1,true,-1,a(0));
+  s+=R(L,T,Rt,T,o.lR[0],-1,a(1));
+  if(o.mode==='2S'){s+=S(Rt,T,Rt,B,o.lE2,o.plus2Bottom,-1,a(2));s+=R(Rt,B,L,B,o.lR[1],-1,a(3));}
+  else{s+=R(Rt,T,Rt,B,o.lR[1],-1,a(2));s+=o.mode==='3R'?R(Rt,B,L,B,o.lR[2],-1,a(3)):W(Rt,B,L,B,a(3));}
+  if(o.showI!==false)s+=A(118,T,1,0,o.lI||'I',118,T+16,'middle',o.unk);
+  return s;
+}
+
+/* Circuit de l'exercice A.14 (même topologie, valeurs au choix) */
+const TL=[70,40],TR=[310,40],BL=[70,290],BRc=[310,290],Q1=[228.4,205];
+function a14SVG(v,o={}){
+  let s='';
+  if(o.hl==='left')s+=`<path class="hlpath" d="M70,290 L70,40 L310,290 Z"/>`;
+  if(o.hl==='right')s+=`<path class="hlpath" d="M70,40 L310,40 L310,290 Z"/>`;
+  if(o.hl==='node')s+=`<circle class="hlnode" cx="70" cy="40" r="15"/>`;
+  s+=S(70,290,70,190,`${fmt(v.E1)} V`,true,-1);
+  s+=R(70,190,70,40,`${v.R1} Ω`,-1);
+  s+=R(70,40,310,40,`${v.R2} Ω`,1);
+  s+=S(310,40,310,290,`${fmt(v.E2)} V`,true,-1);
+  s+=S(310,290,Q1[0],Q1[1],`${fmt(v.E3)} V`,true,-1);
+  s+=R(Q1[0],Q1[1],70,40,`${v.R3} Ω`,1);
+  s+=W(70,290,310,290)+G(190,290);
+  const c=o.cur||['i₁','i₂','i₃'],u=!!o.unk;
+  s+=A(70,170,0,-1,c[0],56,170,'end',u);
+  s+=A(276,40,1,0,c[1],276,24,'middle',u);
+  s+=A(199.9,175.3,-0.693,-0.721,c[2],188,186,'end',u);
+  s+=D(...TL)+D(...BL)+D(...BRc);
+  return s;
+}
+function solveA14(v){
+  const a=v.E1-v.E3,b=v.E2+v.E3,num=b*v.R1-v.R2*a,den=v.R2*v.R3+v.R1*(v.R2+v.R3);
+  const i3=num/den,i1=(a+v.R3*i3)/v.R1,i2=i1+i3;return{a,b,num,den,i1,i2,i3};
+}
+
+/* ---------- Onglets ---------- */
+const TABS=['apprendre','exemple','jeu'];
+function show(n){if(!TABS.includes(n))n='apprendre';TABS.forEach(t=>{$('#v-'+t).hidden=t!==n;$(`[data-tab="${t}"]`).setAttribute('aria-selected',t===n);});}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{history.replaceState(null,'','#'+b.dataset.tab);show(b.dataset.tab);window.scrollTo({top:0});}));
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+
+/* ---------- Loi des nœuds interactive ---------- */
+(function(){
+  const N=[160,120],E={L:[24,120],T:[160,16],R:[296,120],B:[160,224]};
+  const LB={L:[92,103,'middle'],T:[174,62,'start'],R:[228,103,'middle'],B:[174,178,'start']};
+  const svg=$('#nodeSvg');
+  let st='';for(const k in E)st+=W(N[0],N[1],E[k][0],E[k][1])+`<circle cx="${E[k][0]}" cy="${E[k][1]}" r="3" fill="none" stroke="#d6e6fb" stroke-width="1.5"/>`;
+  st+=`<circle cx="${N[0]}" cy="${N[1]}" r="7" fill="#d6e6fb"/><text class="lbl dim" x="146" y="136" text-anchor="end">nœud</text>`;
+  svg.innerHTML=st+'<g id="nDots"></g><g id="nArr"></g>';
+  const dotsG=$('#nDots'),arrG=$('#nArr'),keys=['L','T','R','B'],dots={},phase={L:0,T:.3,R:.6,B:.15};
+  keys.forEach(k=>{dots[k]=[];for(let i=0;i<5;i++){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r','3.6');c.setAttribute('fill','#ffc23d');dotsG.appendChild(c);dots[k].push(c);}});
+  let S={};
+  function read(){
+    const i1=+$('#n1').value,i2=+$('#n2').value,i3=+$('#n3').value,i4=i1+i2-i3;
+    S={L:{v:i1,inn:true,n:'I₁'},T:{v:i2,inn:true,n:'I₂'},R:{v:i3,inn:false,n:'I₃'},B:{v:Math.abs(i4),inn:i4<0,n:'I₄'}};
+    $('#o1').textContent=fmt(i1)+' mA';$('#o2').textContent=fmt(i2)+' mA';$('#o3').textContent=fmt(i3)+' mA';
+    let a='';
+    keys.forEach(k=>{const b=S[k];if(b.v===0){a+=`<text class="arrl" x="${LB[k][0]}" y="${LB[k][1]}" text-anchor="${LB[k][2]}" dominant-baseline="central" opacity=".5">${b.n} = 0</text>`;return;}
+      const mx=(N[0]+E[k][0])/2,my=(N[1]+E[k][1])/2,g=b.inn?geo(E[k][0],E[k][1],N[0],N[1]):geo(N[0],N[1],E[k][0],E[k][1]);
+      a+=A(mx,my,g.ux,g.uy,`${b.n} = ${fmt(b.v)}`,LB[k][0],LB[k][1],LB[k][2],k==='B');});
+    arrG.innerHTML=a;
+    const inn=keys.filter(k=>S[k].inn&&S[k].v>0),out=keys.filter(k=>!S[k].inn&&S[k].v>0);
+    const sum=l=>l.reduce((s,k)=>s+S[k].v,0),lst=l=>l.length?l.map(k=>fmt(S[k].v)).join(' + '):'0';
+    $('#nodeRead').innerHTML=`<span class="c">Entrent</span> : ${lst(inn)} = <b>${fmt(sum(inn))} mA</b><br><span class="c">Sortent</span> : ${lst(out)} = <b>${fmt(sum(out))} mA</b><br><span class="ok">✓ Égalité respectée</span> : I₄ vaut ${fmt(S.B.v)} mA et il est <span class="t">${S.B.v===0?'nul':(S.B.inn?'entrant':'sortant')}</span>.`;
+    place(0);
+  }
+  function place(dt){
+    keys.forEach(k=>{const b=S[k];phase[k]=(phase[k]+b.v*0.09*dt)%1;
+      const from=b.inn?E[k]:N,to=b.inn?N:E[k];
+      dots[k].forEach((c,i)=>{const t=(phase[k]+i/5)%1;c.setAttribute('cx',from[0]+(to[0]-from[0])*t);c.setAttribute('cy',from[1]+(to[1]-from[1])*t);c.style.opacity=b.v===0?0:(t<.08||t>.92?.35:1);});});
+  }
+  ['#n1','#n2','#n3'].forEach(id=>$(id).addEventListener('input',read));
+  read();
+  if(!reduce){let last=null;const f=t=>{if(last!==null&&!$('#v-apprendre').hidden)place(Math.min((t-last)/1000,.1));last=t;requestAnimationFrame(f);};requestAnimationFrame(f);}
+})();
+
+/* ---------- Loi des mailles : la promenade ---------- */
+(function(){
+  let step=0;const C=[[80,204],[80,34],[260,34],[260,204],[80,204]],PN=['A','B','C','D','A'];
+  function vals(){const E=+$('#wE').value,R=[+$('#wR1').value,+$('#wR2').value,+$('#wR3').value],I=E/(R[0]+R[1]+R[2]);return{E,R,I,U:R.map(r=>r*I)};}
+  function render(){
+    const{E,R,I,U}=vals();
+    $('#owE').textContent=E+' V';['1','2','3'].forEach((n,i)=>$('#owR'+n).textContent=R[i]+' Ω');
+    let s=loopSVG({mode:'3R',lE1:`E = ${E} V`,lR:[`R₁ = ${R[0]} Ω`,`R₂ = ${R[1]} Ω`,`R₃ = ${R[2]} Ω`],active:step>0?step-1:-1,lI:`I = ${fmt(I*1000)} mA`});
+    s+=`<text class="lbl dim" x="66" y="222" text-anchor="end">A</text><text class="lbl dim" x="66" y="20" text-anchor="end">B</text><text class="lbl dim" x="274" y="20">C</text><text class="lbl dim" x="274" y="222">D</text>`;
+    $('#wCirc').innerHTML=s;
+    $('#wTok').style.transform=`translate(${C[step][0]}px,${C[step][1]}px)`;
+    const P=[0,E,E-U[0],E-U[0]-U[1],0],X=[34,104,174,244,300],y=v=>148-v/E*112;
+    let g=`<line x1="20" y1="148" x2="312" y2="148" stroke="#93b2d6" stroke-width="1" stroke-dasharray="3 4"/>`;
+    g+=`<polyline points="${X.map((x,i)=>x+','+y(P[i])).join(' ')}" fill="none" stroke="#93b2d6" stroke-opacity=".35" stroke-width="2" stroke-dasharray="4 4"/>`;
+    if(step>0)g+=`<polyline points="${X.slice(0,step+1).map((x,i)=>x+','+y(P[i])).join(' ')}" fill="none" stroke="#ffc23d" stroke-width="3" stroke-linejoin="round"/>`;
+    X.forEach((x,i)=>{const on=i<=step;g+=`<circle cx="${x}" cy="${y(P[i])}" r="${on?5:3.5}" fill="${on?'#ffc23d':'#93b2d6'}"/><text class="lbl ${on?'':'dim'}" x="${x}" y="${y(P[i])-12}" text-anchor="middle">${on?fmt(P[i])+' V':''}</text><text class="lbl dim" x="${x}" y="164" text-anchor="middle">${PN[i]}</text>`;});
+    $('#potSvg').innerHTML=g;
+    const terms=[`+${fmt(E)}`,`− ${fmt(U[0])}`,`− ${fmt(U[1])}`,`− ${fmt(U[2])}`].slice(0,step);
+    const msg=[
+      `Tu pars du point <b>A</b> avec une altitude (potentiel) de 0 V. Appuie sur <b>Avancer</b> pour faire le tour dans le sens du courant.`,
+      `Tu traverses la pile du <b>−</b> vers le <b>+</b> : ça monte de <b>${E} V</b>. On compte <span style="color:var(--good)">+E</span>.`,
+      `Tu traverses R₁ dans le sens du courant : ça descend de R₁·I = ${R[0]} × ${fmt(I,5)} = <b>${fmt(U[0])} V</b>. On compte <span style="color:var(--bad)">−R₁·I</span>.`,
+      `Tu traverses R₂ : ça descend encore de R₂·I = <b>${fmt(U[1])} V</b>.`,
+      `Tu traverses R₃ (− <b>${fmt(U[2])} V</b>) et tu es de retour en A, à 0 V. La somme des tensions vaut <b>0</b> : c'est la loi des mailles !`];
+    $('#wExplain').innerHTML=msg[step];
+    $('#wRead').innerHTML=`Σ = ${terms.length?terms.join(' '):'0'} = <b class="${step===4?'ok':''}">${fmt(P[step])} V</b>${step===4?' ✓':''}<br><span class="small">Le courant qui rend la somme nulle : I = E ÷ (R₁+R₂+R₃) = ${E} ÷ ${R[0]+R[1]+R[2]} = <span class="c">${fmt(I*1000)} mA</span></span>`;
+    $('#wNext').disabled=step===4;
+  }
+  $('#wNext').addEventListener('click',()=>{if(step<4){step++;render();}});
+  $('#wReset').addEventListener('click',()=>{step=0;render();});
+  ['#wE','#wR1','#wR2','#wR3'].forEach(id=>$(id).addEventListener('input',render));
+  render();
+})();
+
+/* ---------- Exemple A.14 ---------- */
+(function(){
+  const v={E1:5,E2:5,E3:2,R1:1800,R2:2200,R3:390},r=solveA14(v);
+  const ST=[
+    {hl:null,t:`<h3>1. Lire le schéma</h3><p>Il y a <b>3 branches</b> (gauche, haut-droite, diagonale), donc <b>3 courants inconnus</b> i₁, i₂, i₃. Les flèches donnent le sens choisi pour chaque courant. Il faut donc 3 équations.</p>`},
+    {hl:'node',t:`<h3>2. Loi des nœuds</h3><p>Au nœud en haut à gauche, <b>i₁</b> et <b>i₃</b> arrivent, <b>i₂</b> repart :</p><div class="eq"><b>(1)</b> i₂ = i₁ + i₃</div>`},
+    {hl:'left',t:`<h3>3. Maille de gauche</h3><p>On part du bas à gauche et on monte, dans le sens de i₁ :</p><div class="eq">pile 5 V (− → +) : <b>+5</b><br>1800 Ω dans le sens de i₁ : <b>− 1800·i₁</b><br>390 Ω contre i₃ : <b>+ 390·i₃</b><br>pile 2 V (+ → −) : <b>− 2</b></div><div class="eq">5 − 1800·i₁ + 390·i₃ − 2 = 0<br>3 − 1800·i₁ + 390·i₃ = 0<br><b>(2)</b> 1800·i₁ − 390·i₃ = 3</div>`},
+    {hl:'right',t:`<h3>4. Maille de droite</h3><p>On part du nœud en haut à gauche et on va vers la droite, dans le sens de i₂ :</p><div class="eq">2200 Ω dans le sens de i₂ : <b>− 2200·i₂</b><br>pile 5 V (− → +) : <b>+ 5</b><br>pile 2 V (− → +) : <b>+ 2</b><br>390 Ω dans le sens de i₃ : <b>− 390·i₃</b></div><div class="eq">− 2200·i₂ + 5 + 2 − 390·i₃ = 0<br>7 − 2200·i₂ − 390·i₃ = 0<br><b>(3)</b> 2200·i₂ + 390·i₃ = 7</div>`},
+    {hl:null,t:`<h3>5. Remplacer i₂ dans (3)</h3><p>On a 3 équations :</p><div class="eq"><b>(1)</b> i₂ = i₁ + i₃<br><b>(2)</b> 1800·i₁ − 390·i₃ = 3<br><b>(3)</b> 2200·i₂ + 390·i₃ = 7</div><p>Dans (3), on remplace i₂ par (i₁ + i₃) :</p><div class="eq">2200·(i₁ + i₃) + 390·i₃ = 7<br>2200·i₁ + 2200·i₃ + 390·i₃ = 7<br><b>(4)</b> 2200·i₁ + 2590·i₃ = 7</div>`},
+    {hl:null,t:`<h3>6. Isoler i₁ dans (2)</h3><div class="eq">1800·i₁ − 390·i₃ = 3<br>1800·i₁ = 3 + 390·i₃<br>i₁ = (3 + 390·i₃) ÷ 1800</div>`},
+    {hl:null,t:`<h3>7. Calculer i₃</h3><p>Dans (4), on remplace i₁ :</p><div class="eq">2200·(3 + 390·i₃) ÷ 1800<br>&nbsp;&nbsp;&nbsp;&nbsp;+ 2590·i₃ = 7</div><p>On multiplie <b>tout</b> par 1800 pour supprimer la division :</p><div class="eq">2200·(3 + 390·i₃)<br>&nbsp;&nbsp;&nbsp;&nbsp;+ 1800·2590·i₃ = 1800·7</div><p>On distribue et on calcule :</p><div class="eq">2200 × 3 = 6600<br>2200 × 390 = 858 000<br>1800 × 2590 = 4 662 000<br>1800 × 7 = 12 600</div><div class="eq">6600 + 858 000·i₃ + 4 662 000·i₃ = 12 600<br>6600 + 5 520 000·i₃ = 12 600<br>5 520 000·i₃ = 12 600 − 6600<br>5 520 000·i₃ = 6000<br>i₃ = 6000 ÷ 5 520 000<br>i₃ ≈ 0,001087 A ≈ <b>${fmt(r.i3*1000)} mA</b></div>`},
+    {hl:null,t:`<h3>8. Calculer i₁</h3><p>On remet i₃ dans l'expression de l'étape 6 :</p><div class="eq">i₁ = (3 + 390 × 0,001087) ÷ 1800<br>i₁ = (3 + 0,4239) ÷ 1800<br>i₁ = 3,4239 ÷ 1800<br>i₁ ≈ 0,001902 A ≈ <b>${fmt(r.i1*1000)} mA</b></div>`},
+    {hl:'node',t:`<h3>9. Calculer i₂</h3><p>On revient à la loi des nœuds (1) :</p><div class="eq">i₂ = i₁ + i₃<br>i₂ = 0,001902 + 0,001087<br>i₂ = 0,002989 A ≈ <b>${fmt(r.i2*1000)} mA</b></div>`},
+    {hl:null,res:true,t:`<h3>10. Résultats</h3><div class="eq">i₁ = <b>${fmt(r.i1*1000)} mA</b><br>i₂ = <b>${fmt(r.i2*1000)} mA</b><br>i₃ = <b>${fmt(r.i3*1000)} mA</b></div><p>Vérification : ${fmt(r.i1*1000)} + ${fmt(r.i3*1000)} = ${fmt(r.i2*1000)} ✓. Tous les courants sont positifs, donc les flèches étaient dans le bon sens.</p>`}];
+  let k=0;
+  $('#exDots').innerHTML=ST.map(()=>'<i></i>').join('');
+  function render(){
+    const s=ST[k];
+    $('#exSvg').innerHTML=a14SVG(v,{hl:s.hl,cur:s.res?[`${fmt(r.i1*1000)} mA`,`${fmt(r.i2*1000)} mA`,`${fmt(r.i3*1000)} mA`]:undefined});
+    $('#exText').innerHTML=s.t;
+    [...$('#exDots').children].forEach((d,i)=>d.classList.toggle('on',i===k));
+    $('#exPrev').disabled=k===0;$('#exNext').disabled=k===ST.length-1;
+  }
+  $('#exPrev').addEventListener('click',()=>{if(k>0){k--;render();}});
+  $('#exNext').addEventListener('click',()=>{if(k<ST.length-1){k++;render();}});
+  render();
+})();
+
+/* ---------- Le jeu ---------- */
+const RV=[100,150,220,330,390,470,560,680,820,1000,1200,1500,1800,2200];
+const LEVELS=[
+  {n:'Niveau 1',t:'Le nœud',tag:'NŒUD'},
+  {n:'Niveau 2',t:'Une maille',tag:'MAILLE'},
+  {n:'Niveau 3',t:'Deux piles',tag:'MAILLE + 2 PILES'},
+  {n:'Niveau 4',t:'Deux mailles',tag:'BOSS · 2 MAILLES'}];
+let ST8={score:0,streak:0,done:[0,0,0,0],level:0};
+try{const s=JSON.parse(localStorage.getItem('kirchhoff-jeu')||'null');if(s&&Array.isArray(s.done))ST8=Object.assign(ST8,s);}catch(e){}
+function save(){try{localStorage.setItem('kirchhoff-jeu',JSON.stringify(ST8));}catch(e){}}
+
+function genNode(){
+  const pos=['L','T','R','B'],Ep={L:[24,120],T:[160,16],R:[296,120],B:[160,224]},N=[160,120];
+  const LB={L:[92,103,'middle'],T:[174,62,'start'],R:[228,103,'middle'],B:[174,178,'start']};
+  const names={L:'I₁',T:'I₂',R:'I₃',B:'I₄'};
+  let unk,kn,Sm;
+  do{unk=pick(pos);kn=pos.filter(p=>p!==unk).map(p=>({p,v:rand(1,16)/2,inn:Math.random()<.5}));Sm=kn.reduce((s,k)=>s+(k.inn?k.v:-k.v),0);}while(Math.abs(Sm)<.5);
+  const uIn=Sm<0,ans=Math.abs(Sm);
+  let s='';pos.forEach(p=>s+=W(N[0],N[1],Ep[p][0],Ep[p][1]));s+=`<circle cx="160" cy="120" r="7" fill="#d6e6fb"/>`;
+  const all=[...kn,{p:unk,inn:uIn,u:true}];
+  all.forEach(b=>{const mx=(N[0]+Ep[b.p][0])/2,my=(N[1]+Ep[b.p][1])/2,g=b.inn?geo(Ep[b.p][0],Ep[b.p][1],N[0],N[1]):geo(N[0],N[1],Ep[b.p][0],Ep[b.p][1]);
+    s+=A(mx,my,g.ux,g.uy,b.u?`${names[b.p]} = ?`:`${names[b.p]} = ${fmt(b.v)} mA`,LB[b.p][0],LB[b.p][1],LB[b.p][2],!!b.u);});
+  const un=names[unk];
+  const inK=kn.filter(k=>k.inn),outK=kn.filter(k=>!k.inn);
+  const L=a=>a.map(k=>fmt(k.v)).join(' + ');
+  const sumIn=inK.reduce((s,k)=>s+k.v,0),sumOut=outK.reduce((s,k)=>s+k.v,0);
+  let left=uIn?(inK.length?L(inK)+' + '+un:un):(inK.length?L(inK):'0');
+  let right=uIn?(outK.length?L(outK):'0'):(outK.length?L(outK)+' + '+un:un);
+  const sol=`<h3>Correction</h3><p>${un} est <b>${uIn?'entrant':'sortant'}</b> (regarde sa flèche).</p><div class="eq">Entrants = Sortants<br>${left} = ${right}<br>${uIn?`${un} = ${fmt(sumOut)} − ${fmt(sumIn)}`:`${un} = ${fmt(sumIn)} − ${fmt(sumOut)}`} = <b>${fmt(ans)} mA</b></div>`;
+  return{svg:`<svg viewBox="0 0 320 240" role="img" aria-label="Nœud à quatre branches">${s}</svg>`,
+    q:`Trouve la valeur du courant <b>${un}</b>.`,fields:[{k:un,u:'mA',a:ans}],
+    hint:`Fais deux colonnes : les flèches qui <b>entrent</b> dans le nœud et celles qui <b>sortent</b>. Les deux totaux doivent être égaux.`,sol};
+}
+function genLoop(){
+  const E=pick([3,4.5,5,6,9,12]),n=rand(2,3),Rs=Array.from({length:n},()=>pick(RV)),sum=Rs.reduce((a,b)=>a+b,0),I=E/sum;
+  const askU=Math.random()<.4,k=rand(0,n-1);
+  const lR=Rs.map((r,i)=>`R${'₁₂₃'[i]} = ${r} Ω`);
+  const svg=`<svg viewBox="0 0 360 236" role="img" aria-label="Maille simple">${loopSVG({mode:n===3?'3R':'2R',lE1:`E = ${fmt(E)} V`,lR,lI:'I',unk:!askU})}</svg>`;
+  const terms=Rs.map((r,i)=>`− ${r}·I`).join(' ');
+  let sol=`<h3>Correction</h3><p>On fait le tour dans le sens de I, en partant du coin en bas à gauche :</p><div class="eq">+${fmt(E)} ${terms} = 0<br>${fmt(E)} = (${Rs.join(' + ')})·I = ${sum}·I<br>I = ${fmt(E)} ÷ ${sum} = ${fmt(I,5)} A = <b>${fmt(I*1000)} mA</b></div>`;
+  if(askU)sol+=`<div class="eq">U = R${'₁₂₃'[k]}·I = ${Rs[k]} × ${fmt(I,5)} = <b>${fmt(Rs[k]*I)} V</b></div>`;
+  return{svg,q:askU?`Calcule la tension <b>U</b> aux bornes de <b>R${'₁₂₃'[k]}</b>.`:`Calcule le courant <b>I</b> qui circule dans la maille.`,
+    fields:[askU?{k:'U',u:'V',a:Rs[k]*I}:{k:'I',u:'mA',a:I*1000}],
+    hint:askU?`Commence par trouver I avec la loi des mailles (I = E ÷ somme des R), puis applique U = R·I.`:`Loi des mailles : +E − R₁·I − R₂·I${n===3?' − R₃·I':''} = 0. Les résistances en série s'additionnent.`,sol};
+}
+function genTwoSrc(){
+  let E1,E2;do{E1=pick([3,4.5,5,6,9,12]);E2=pick([1.5,3,4.5,5,6,9]);}while(E1===E2);
+  const pb=Math.random()<.5,R1=pick(RV),R2=pick(RV),num=E1+(pb?E2:-E2),I=num/(R1+R2);
+  const svg=`<svg viewBox="0 0 360 236" role="img" aria-label="Maille avec deux piles">${loopSVG({mode:'2S',lE1:`E₁ = ${fmt(E1)} V`,lE2:`E₂ = ${fmt(E2)} V`,plus2Bottom:pb,lR:[`R₁ = ${R1} Ω`,`R₂ = ${R2} Ω`],lI:'I',unk:true})}</svg>`;
+  const sol=`<h3>Correction</h3><p>On tourne dans le sens de I (sens des aiguilles d'une montre). E₁ est traversée du − vers le + : <b>+E₁</b>. E₂ est traversée de haut en bas, donc du ${pb?'− vers le +':'+ vers le −'} : <b>${pb?'+':'−'}E₂</b>.</p><div class="eq">+${fmt(E1)} − ${R1}·I ${pb?'+':'−'} ${fmt(E2)} − ${R2}·I = 0<br>${fmt(num)} = ${R1+R2}·I<br>I = ${fmt(num)} ÷ ${R1+R2} = <b>${fmt(I*1000)} mA</b></div>${I<0?'<p>I est <b>négatif</b> : le courant tourne en réalité dans l\'autre sens. E₂ est plus forte que E₁ et elle gagne !</p>':''}`;
+  return{svg,q:`Calcule le courant <b>I</b>. Attention au sens de la pile E₂ !`,fields:[{k:'I',u:'mA',a:I*1000}],
+    hint:`En descendant le côté droit, entres-tu dans E₂ par son + ou par son − ? Par le − : +E₂. Par le + : −E₂.`,sol};
+}
+function genA14(){
+  const v={E1:pick([3,4,5,6,9,12]),E2:pick([3,4,5,6,9]),E3:pick([1,2,3,4]),R1:pick(RV),R2:pick(RV),R3:pick(RV)},r=solveA14(v);
+  const m=x=>fmt(x*1000);
+  const sol=`<h3>Correction</h3><div class="eq"><b>(1)</b> nœud : i₂ = i₁ + i₃<br><b>(2)</b> maille gauche : ${fmt(v.E1)} − ${v.R1}·i₁ + ${v.R3}·i₃ − ${fmt(v.E3)} = 0<br>&nbsp;&nbsp;&nbsp;&nbsp;→ ${v.R1}·i₁ − ${v.R3}·i₃ = ${fmt(r.a)}<br><b>(3)</b> maille droite : −${v.R2}·i₂ + ${fmt(v.E2)} + ${fmt(v.E3)} − ${v.R3}·i₃ = 0<br>&nbsp;&nbsp;&nbsp;&nbsp;→ ${v.R2}·i₂ + ${v.R3}·i₃ = ${fmt(r.b)}</div>
+  <p>Substitution : (1) dans (3), puis i₁ = (${fmt(r.a)} + ${v.R3}·i₃) ÷ ${v.R1} tiré de (2). On obtient :</p>
+  <div class="eq">i₃ = (${fmt(r.b)}×${v.R1} − ${v.R2}×${fmt(r.a)}) ÷ (${v.R2}×${v.R3} + ${v.R1}×${v.R2+v.R3})<br>i₃ = ${fmt(r.num)} ÷ ${fmt(r.den)} = <b>${m(r.i3)} mA</b><br>i₁ = (${fmt(r.a)} ${sg(v.R3*r.i3,3)}) ÷ ${v.R1} = <b>${m(r.i1)} mA</b><br>i₂ = i₁ + i₃ = <b>${m(r.i2)} mA</b></div>${[r.i1,r.i2,r.i3].some(x=>x<0)?'<p>Un courant négatif circule dans le sens inverse de sa flèche.</p>':''}`;
+  return{svg:`<svg viewBox="0 0 380 330" role="img" aria-label="Circuit à deux mailles">${a14SVG(v,{unk:true})}</svg>`,
+    q:`Même schéma que l'exercice A.14, avec de nouvelles valeurs. Trouve <b>i₁, i₂ et i₃</b>.`,
+    fields:[{k:'i₁',u:'mA',a:r.i1*1000},{k:'i₂',u:'mA',a:r.i2*1000},{k:'i₃',u:'mA',a:r.i3*1000}],
+    hint:`3 inconnues → 3 équations : 1 loi des nœuds + 2 lois des mailles (gauche et droite). Reprends la méthode de l'onglet « Exemple ».`,sol};
+}
+const GENS=[genNode,genLoop,genTwoSrc,genA14];
+let P=null,ps=null;
+
+function renderStats(){
+  $('#sScore').textContent=ST8.score;$('#sStreak').textContent=ST8.streak;$('#sDone').textContent=ST8.done.reduce((a,b)=>a+b,0);
+  $('#levels').innerHTML=LEVELS.map((l,i)=>`<button class="lvl" data-l="${i}" aria-pressed="${i===ST8.level}"><span class="n">${l.n}</span><span class="t">${l.t}</span><span class="bar"><span style="width:${Math.min(ST8.done[i],5)*20}%"></span></span><span class="n">${ST8.done[i]} réussi${ST8.done[i]>1?'s':''}</span></button>`).join('');
+  document.querySelectorAll('.lvl').forEach(b=>b.addEventListener('click',()=>{ST8.level=+b.dataset.l;save();newProblem();}));
+}
+function newProblem(){
+  P=GENS[ST8.level]();ps={tries:0,hint:false,sol:false,solved:false};
+  $('#pTag').textContent=LEVELS[ST8.level].tag;$('#pTitle').textContent=LEVELS[ST8.level].t;
+  $('#pFig').innerHTML=P.svg;$('#pQ').innerHTML=P.q;
+  $('#pFields').innerHTML=P.fields.map((f,i)=>`<div class="field"><label for="f${i}">${f.k} =</label><input id="f${i}" inputmode="decimal" autocomplete="off" placeholder="?"><span class="u">${f.u}</span></div>`).join('');
+  ['#pHint','#pFb','#pSol'].forEach(id=>$(id).hidden=true);
+  $('#pHint').innerHTML=P.hint;$('#pSol').innerHTML=P.sol;
+  renderStats();
+}
+function parse(s){s=String(s).replace(/\s/g,'').replace(',','.').replace('−','-');if(s==='')return NaN;return Number(s);}
+$('#pForm').addEventListener('submit',e=>{
+  e.preventDefault();if(ps.solved)return;
+  let ok=0,empty=false;
+  P.fields.forEach((f,i)=>{const inp=$('#f'+i),x=parse(inp.value);inp.classList.remove('ok','ko');
+    if(isNaN(x)){empty=true;inp.classList.add('ko');return;}
+    const good=Math.abs(x-f.a)<=Math.max(Math.abs(f.a)*.03,.01);inp.classList.add(good?'ok':'ko');if(good)ok++;});
+  const fb=$('#pFb');fb.hidden=false;fb.classList.remove('pop');void fb.offsetWidth;fb.classList.add('pop');
+  if(empty&&ok<P.fields.length){fb.className='fb bad pop';fb.innerHTML='Écris un nombre dans chaque case (par exemple 1,9).';return;}
+  if(ok===P.fields.length){
+    ps.solved=true;let pts=0;
+    if(!ps.sol){pts=(ps.hint?5:10)+(ps.tries===0?Math.min(ST8.streak,5)*2:0);ST8.streak=ps.tries===0?ST8.streak+1:0;ST8.done[ST8.level]++;}
+    ST8.score+=pts;save();
+    fb.className='fb good pop';fb.innerHTML=ps.sol?'Correct ! (pas de points, la correction était ouverte)':`Bravo ! +${pts} points${ST8.streak>1?` · série de ${ST8.streak}`:''}. Clique sur « Nouvel exercice » pour continuer.`;
+    renderStats();
+  }else{
+    ps.tries++;ST8.streak=0;save();renderStats();
+    fb.className='fb bad pop';
+    fb.innerHTML=P.fields.length>1?`${ok} sur ${P.fields.length} correct${ok>1?'s':''}. Les cases rouges sont à revoir.`:'Pas encore. Vérifie les signes et les unités (mA = A × 1000).';
+    if(ps.tries>=2){$('#pSol').hidden=false;ps.sol=true;fb.innerHTML+=' Voici la correction pour t\'aider.';}
+    else if(!ps.hint){fb.innerHTML+=' Tu peux demander un indice.';}
+  }
+});
+$('#bHint').addEventListener('click',()=>{ps.hint=true;$('#pHint').hidden=false;});
+$('#bSol').addEventListener('click',()=>{ps.sol=true;$('#pSol').hidden=false;});
+$('#bNext').addEventListener('click',()=>{newProblem();$('#pCard').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});});
+newProblem();
+</script>
+</body>
+</html>
+
+</body></html>
